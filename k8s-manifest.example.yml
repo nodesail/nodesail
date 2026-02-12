@@ -1,0 +1,268 @@
+---
+# Namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nodesail
+
+---
+# ConfigMap for non-sensitive configuration
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nodesail-config
+  namespace: nodesail
+data:
+  NODE_ENV: "production"
+  NEXT_TELEMETRY_DISABLED: "1"
+  NEXTAUTH_URL: "https://your-domain.com"
+  NEXT_PUBLIC_APP_URL: "https://your-domain.com"
+  NEXT_PUBLIC_API_URL: "https://your-domain.com"
+  NEXT_PUBLIC_CONTACT_EMAIL: "contact@your-domain.com"
+  SMTP_HOST: "smtp-relay.example.com"
+  SMTP_PORT: "587"
+  SMTP_FROM: "no-reply@your-domain.com"
+  SMTP_FROM_NAME: "Nodesail"
+
+---
+# Secret for sensitive data (base64 encoded)
+# Create with: kubectl create secret generic nodesail-secrets --from-literal=...
+apiVersion: v1
+kind: Secret
+metadata:
+  name: nodesail-secrets
+  namespace: nodesail
+type: Opaque
+data:
+  # Example: echo -n 'your-secret' | base64
+  NEXTAUTH_SECRET: eW91ci1uZXh0YXV0aC1zZWNyZXQ=
+  JWT_SECRET: eW91ci1qd3Qtc2VjcmV0
+  DATABASE_URL: cG9zdGdyZXM6Ly91c2VyOnBhc3NAaG9zdDpwb3J0L2Ri
+  USER_DATABASE_URL: cG9zdGdyZXM6Ly91c2VyOnBhc3NAaG9zdDpwb3J0L2Ri
+  REDIS_URL: cmVkaXM6Ly9kZWZhdWx0OnBhc3NAaG9zdDpwb3J0
+  SMTP_PASSWORD: eW91ci1zbXRwLXBhc3N3b3Jk
+  GOOGLE_CLIENT_SECRET: eW91ci1nb29nbGUtc2VjcmV0
+  GITHUB_SECRET: eW91ci1naXRodWItc2VjcmV0
+
+---
+# Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nodesail-app
+  namespace: nodesail
+  labels:
+    app: nodesail
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: nodesail
+  template:
+    metadata:
+      labels:
+        app: nodesail
+    spec:
+      containers:
+      - name: nodesail
+        image: nodesail/main-app:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 3000
+          name: http
+        envFrom:
+        - configMapRef:
+            name: nodesail-config
+        - secretRef:
+            name: nodesail-secrets
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /api/health
+            port: 3000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /api/health
+            port: 3000
+          initialDelaySeconds: 10
+          periodSeconds: 5
+        volumeMounts:
+        - name: uploads
+          mountPath: /app/uploads
+      volumes:
+      - name: uploads
+        persistentVolumeClaim:
+          claimName: nodesail-uploads-pvc
+
+---
+# Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: nodesail-service
+  namespace: nodesail
+spec:
+  type: ClusterIP
+  selector:
+    app: nodesail
+  ports:
+  - port: 80
+    targetPort: 3000
+    protocol: TCP
+    name: http
+
+---
+# Redis Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nodesail-redis
+  namespace: nodesail
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      containers:
+      - name: redis
+        image: redis:7-alpine
+        ports:
+        - containerPort: 6379
+        command:
+        - redis-server
+        - --requirepass
+        - $(REDIS_PASSWORD)
+        env:
+        - name: REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: nodesail-secrets
+              key: REDIS_PASSWORD
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+        volumeMounts:
+        - name: redis-data
+          mountPath: /data
+      volumes:
+      - name: redis-data
+        persistentVolumeClaim:
+          claimName: redis-data-pvc
+
+---
+# Redis Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-service
+  namespace: nodesail
+spec:
+  type: ClusterIP
+  selector:
+    app: redis
+  ports:
+  - port: 6379
+    targetPort: 6379
+
+---
+# PersistentVolumeClaim for uploads
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nodesail-uploads-pvc
+  namespace: nodesail
+spec:
+  accessModes:
+  - ReadWriteMany
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: standard
+
+---
+# PersistentVolumeClaim for Redis
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: redis-data-pvc
+  namespace: nodesail
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: standard
+
+---
+# Ingress (optional - for external access)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: nodesail-ingress
+  namespace: nodesail
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  tls:
+  - hosts:
+    - your-domain.com
+    secretName: nodesail-tls
+  rules:
+  - host: your-domain.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: nodesail-service
+            port:
+              number: 80
+
+---
+# HorizontalPodAutoscaler (optional)
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: nodesail-hpa
+  namespace: nodesail
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: nodesail-app
+  minReplicas: 3
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 80

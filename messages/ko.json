@@ -1,0 +1,27 @@
+{
+  "nav": {
+    "home": "홈",
+    "about": "소개",
+    "services": "서비스",
+    "contact": "연락처",
+    "pricing": "가격",
+    "login": "로그인",
+    "register": "가입",
+    "dashboard": "대시보드"
+  },
+  "footer": {
+    "copyright": "저작권",
+    "allRightsReserved": "모든 권리 보유"
+  },
+  "common": {
+    "learnMore": "더 알아보기",
+    "getStarted": "시작하기",
+    "readMore": "더 읽기",
+    "submit": "제출",
+    "cancel": "취소",
+    "save": "저장",
+    "delete": "삭제",
+    "edit": "편집",
+    "close": "닫기"
+  }
+}

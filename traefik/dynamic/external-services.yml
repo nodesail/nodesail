@@ -1,0 +1,107 @@
+http:
+  routers:
+    # Public Frontend on External Server - HTTP
+    nscarchive-public-external-http:
+      rule: "Host(`archive.nodesail.com`)"
+      entryPoints:
+        - web
+      middlewares:
+        - redirect-to-https
+      service: nscarchive-public-external
+    
+    # Public Frontend on External Server - HTTPS
+    nscarchive-public-external:
+      rule: "Host(`archive.nodesail.com`)"
+      entryPoints:
+        - websecure
+      middlewares:
+        - compress
+      service: nscarchive-public-external
+      tls:
+        certResolver: letsencrypt
+    
+    # Admin Frontend on External Server - HTTP
+    nscarchive-admin-external-http:
+      rule: "Host(`mirror.nodesail.com`)"
+      entryPoints:
+        - web
+      middlewares:
+        - redirect-to-https
+      service: nscmirror_nscmirror
+    
+    # Admin Frontend on External Server - HTTPS
+    nscarchive-admin-external:
+      rule: "Host(`mirror.nodesail.com`)"
+      entryPoints:
+        - websecure
+      middlewares:
+        - compress
+      service: nscmirror_nscmirror
+      tls:
+        certResolver: letsencrypt
+    
+    # Backend API on External Server - HTTP
+    nscarchive-api-external-http:
+      rule: "Host(`api.archive.nodesail.com`)"
+      entryPoints:
+        - web
+      middlewares:
+        - redirect-to-https
+      service: nscarchive-api-external
+    
+    # Backend API on External Server - HTTPS
+    nscarchive-api-external:
+      rule: "Host(`api.archive.nodesail.com`)"
+      entryPoints:
+        - websecure
+      middlewares:
+        - compress
+      service: nscarchive-api-external
+      tls:
+        certResolver: letsencrypt
+  
+  middlewares:
+    redirect-to-https:
+      redirectScheme:
+        scheme: https
+        permanent: true
+    
+    compress:
+      compress: {}
+
+  services:
+    nscarchive-public-external:
+      loadBalancer:
+        servers:
+          - url: "http://13.202.183.139:3070"
+        healthCheck:
+          path: /
+          interval: 30s
+          timeout: 10s
+        passHostHeader: true
+        responseForwarding:
+          flushInterval: 100ms
+    
+    nscmirror_nscmirror:
+      loadBalancer:
+        servers:
+          - url: "http://160.187.117.114:3070"
+        healthCheck:
+          path: /
+          interval: 30s
+          timeout: 10s
+        passHostHeader: true
+        responseForwarding:
+          flushInterval: 100ms
+    
+    nscarchive-api-external:
+      loadBalancer:
+        servers:
+          - url: "http://13.202.183.139:3707"
+        healthCheck:
+          path: /health
+          interval: 30s
+          timeout: 10s
+        passHostHeader: true
+        responseForwarding:
+          flushInterval: 100ms

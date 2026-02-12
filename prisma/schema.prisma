@@ -1,0 +1,624 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "windows"]
+  output        = "../generated/business-client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+
+
+model ServiceType {
+  id          String    @id @default(cuid())
+  name        String
+  description String
+  icon        String
+  plans       String[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  services    Service[]
+}
+
+model Service {
+  id            String      @id @default(cuid())
+  name          String
+  status        String
+  plan          String
+  icon          String?
+  createdAt     DateTime    @default(now())
+  expiresAt     DateTime
+  resource      Json        @default("{}")
+  userId        String      // Reference to user (no foreign key)
+  serviceTypeId String
+  serviceType   ServiceType @relation(fields: [serviceTypeId], references: [id])
+}
+
+model SiteSettings {
+  id        String   @id @default(cuid())
+  key       String
+  value     Json
+  category  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([key, category])
+}
+
+model SystemLog {
+  id        String   @id @default(cuid())
+  timestamp DateTime @default(now())
+  level     String   @db.VarChar(10)
+  source    String   @db.VarChar(100)
+  message   String
+  details   String?
+  userId    String?  // Reference to user (no foreign key)
+
+  @@index([timestamp])
+  @@index([level])
+  @@index([source])
+  @@index([userId])
+}
+
+model ServerConfiguration {
+  id                   String                      @id @default(cuid())
+  name                 String
+  description          String?
+  cpu                  String
+  ram                  String
+  storage              String
+  alternativeStorage   Int?
+  defaultStorageSize   Int?                        @default(20)
+  bandwidth            String
+  bandwidthDescription String?
+  port                 String?                     @default("1 Gbps")
+  price                Float
+  isActive             Boolean                     @default(true)
+  isFree               Boolean                     @default(false)
+  createdAt            DateTime                    @default(now())
+  updatedAt            DateTime                    @updatedAt
+  dataTransferNote     String?
+  locationId           String?
+  locationPrice        String?
+  pricingPlans         PricingPlan[]
+  storageOptions       ServerConfigStorageOption[]
+
+  @@index([isActive, price])
+  @@index([isActive, isFree])
+  @@index([locationId])
+}
+
+model ServerConfigStorageOption {
+  id                  String                  @id @default(cuid())
+  serverId            String
+  storageOptionId     String
+  price               Float
+  isDefault           Boolean                 @default(false)
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+  serverConfiguration ServerConfiguration     @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  storageOption       AdditionalStorageOption @relation(fields: [storageOptionId], references: [id], onDelete: Cascade)
+
+  @@unique([serverId, storageOptionId])
+}
+
+model DedicatedServerStorageOption {
+  id                String                       @id @default(cuid())
+  dedicatedServerId String
+  storageOptionId   String
+  price             Float
+  isDefault         Boolean                      @default(false)
+  createdAt         DateTime                     @default(now())
+  updatedAt         DateTime                     @updatedAt
+  dedicatedServer   DedicatedServerConfiguration @relation(fields: [dedicatedServerId], references: [id], onDelete: Cascade)
+  storageOption     AdditionalStorageOption      @relation(fields: [storageOptionId], references: [id], onDelete: Cascade)
+
+  @@unique([dedicatedServerId, storageOptionId])
+}
+
+model OperatingSystem {
+  id           String        @id @default(cuid())
+  name         String
+  description  String?
+  logo         String?
+  price        Float
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  versions     OSVersion[]
+  pricingPlans PricingPlan[]
+
+  @@index([isActive, price])
+}
+
+model OSVersion {
+  id              String          @id @default(cuid())
+  version         String
+  osId            String
+  isActive        Boolean         @default(true)
+  price           Float           @default(0)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  operatingSystem OperatingSystem @relation(fields: [osId], references: [id], onDelete: Cascade)
+  pricingPlans    PricingPlan[]
+}
+
+model ControlPanel {
+  id           String                @id @default(cuid())
+  name         String
+  description  String?
+  logo         String?
+  price        Float
+  isActive     Boolean               @default(true)
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  versions     ControlPanelVersion[]
+  pricingPlans PricingPlan[]
+
+  @@index([isActive, price])
+}
+
+model ControlPanelVersion {
+  id           String        @id @default(cuid())
+  version      String
+  price        Float?
+  cpId         String
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  controlPanel ControlPanel  @relation(fields: [cpId], references: [id], onDelete: Cascade)
+  pricingPlans PricingPlan[] @relation("ControlPanelVersionToPricingPlan")
+}
+
+model Application {
+  id                String                     @id @default(cuid())
+  name              String
+  description       String?
+  category          String
+  logo              String?
+  icon              String?
+  price             Float
+  type              String?                    @default("pricing") // "pricing" or "free-tier"
+  displayOrder      Int?                       // For drag-and-drop ordering
+  isActive          Boolean                    @default(true)
+  createdAt         DateTime                   @default(now())
+  updatedAt         DateTime                   @updatedAt
+  versions          ApplicationVersion[]
+  pricingPlans      PricingPlan[]              @relation("ApplicationToPricingPlan")
+  serverConfigs     ApplicationServerConfig[]
+}
+
+model ApplicationVersion {
+  id           String        @id @default(cuid())
+  version      String
+  price        Float?
+  appId        String
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  application  Application   @relation(fields: [appId], references: [id], onDelete: Cascade)
+  pricingPlans PricingPlan[] @relation("ApplicationVersionToPricingPlan")
+}
+
+model DedicatedServerConfiguration {
+  id                      String                         @id @default(cuid())
+  name                    String
+  description             String?
+  cpu                     Int
+  cpuModel                String?
+  ram                     Int
+  storage                 Int
+  bandwidth               String
+  port                    String?
+  price                   Float
+  isActive                Boolean                        @default(true)
+  dataTransferNote        String?
+  locationPriceMultiplier Float?                         @default(1)
+  createdAt               DateTime                       @default(now())
+  updatedAt               DateTime                       @updatedAt
+  locationId              String?
+  locationPrice           String?
+  bandwidthOptions        String?
+  storageOptions          DedicatedServerStorageOption[]
+  pricingPlans            PricingPlan[]
+  supportedGPUs           DedicatedServerGPU[]           @relation("DedicatedServerConfigurationToDedicatedServerGPU")
+  supportedRAM            DedicatedServerRAM[]           @relation("DedicatedServerConfigurationToDedicatedServerRAM")
+
+  @@index([isActive, price])
+  @@index([locationId])
+}
+
+model DedicatedServerGPU {
+  id            String                         @id @default(cuid())
+  name          String
+  description   String?
+  price         Float
+  isActive      Boolean                        @default(true)
+  createdAt     DateTime                       @default(now())
+  updatedAt     DateTime                       @updatedAt
+  pricingPlans  PricingPlan[]
+  serverConfigs DedicatedServerConfiguration[] @relation("DedicatedServerConfigurationToDedicatedServerGPU")
+}
+
+model DedicatedServerRAM {
+  id            String                         @id @default(cuid())
+  size          Int
+  price         Float
+  isActive      Boolean                        @default(true)
+  createdAt     DateTime                       @default(now())
+  updatedAt     DateTime                       @updatedAt
+  pricingPlans  PricingPlan[]
+  serverConfigs DedicatedServerConfiguration[] @relation("DedicatedServerConfigurationToDedicatedServerRAM")
+}
+
+model StorageServerConfiguration {
+  id               String        @id @default(cuid())
+  name             String
+  storageType      String        @default("ssd")
+  cpu              Int           @default(4)
+  ram              Int           @default(16)
+  storage          Int           @default(500)
+  capacityType     String        @default("GB")
+  bandwidth        String
+  port             String?       @default("1 Gbps")
+  price            Float
+  isActive         Boolean       @default(true)
+  dataTransferNote String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  locationId       String?
+  locationPrice    String?
+  pricingPlans     PricingPlan[]
+}
+
+model AdditionalStorageOption {
+  id                     String                         @id @default(cuid())
+  size                   Int
+  type                   String
+  price                  Float
+  isActive               Boolean                        @default(true)
+  createdAt              DateTime                       @default(now())
+  updatedAt              DateTime                       @updatedAt
+  serverType             String?
+  dedicatedServerConfigs DedicatedServerStorageOption[]
+  pricingPlans           PricingPlan[]
+  serverConfigs          ServerConfigStorageOption[]
+}
+
+model AdditionalIPv4Option {
+  id          String        @id @default(cuid())
+  quantity    Int
+  price       Float
+  isActive    Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  serverType  String?
+  pricingPlan PricingPlan[]
+}
+
+model AdditionalIPv6Option {
+  id          String        @id @default(cuid())
+  quantity    Int
+  price       Float
+  isActive    Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  serverType  String?
+  pricingPlan PricingPlan[]
+}
+
+model AdditionalPortOption {
+  id          String        @id @default(cuid())
+  speed       String
+  price       Float
+  isActive    Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  serverType  String?
+  pricingPlan PricingPlan[]
+}
+
+model AdditionalBandwidthOption {
+  id           String        @id @default(cuid())
+  amount       Int
+  price        Float
+  serverType   String?
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  pricingPlans PricingPlan[]
+}
+
+model BackupSpaceOption {
+  id         String   @id @default(cuid())
+  size       Int
+  price      Float
+  serverType String?
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model AdditionalService {
+  id           String               @id @default(cuid())
+  name         String
+  description  String?
+  price        Float
+  icon         String?
+  isActive     Boolean              @default(true)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  serviceType  String               @default("regular")
+  priceOptions ServicePriceOption[]
+}
+
+model ServicePriceOption {
+  id                  String            @id @default(cuid())
+  name                String
+  price               Float
+  isDefault           Boolean           @default(false)
+  additionalServiceId String
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  additionalService   AdditionalService @relation(fields: [additionalServiceId], references: [id], onDelete: Cascade)
+}
+
+model kvmOption {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  price       Float
+  serverType  String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model BillingCycle {
+  id           String        @id @default(cuid())
+  name         String
+  multiplier   Float
+  discount     Float
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  pricingPlans PricingPlan[]
+}
+
+model PricingPlan {
+  id                           String                        @id @default(cuid())
+  name                         String?
+  userId                       String?                       // Reference to user (no foreign key)
+  serverConfigurationId        String?
+  operatingSystemId            String?
+  controlPanelId               String?
+  discount                     Float?
+  totalPrice                   Float
+  createdAt                    DateTime                      @default(now())
+  updatedAt                    DateTime                      @updatedAt
+  osVersionId                  String?
+  controlPanelVersionId        String?
+  isFreeTier                   Boolean                       @default(false)
+  tierDays                     Int?
+  additionalBandwidthId        String?
+  additionalIpv4Id             String?
+  additionalStorageId          String?
+  billingCycleId               String?
+  currency                     String                        @default("USD")
+  dedicatedServerId            String?
+  selectedGpuId                String?
+  selectedRamId                String?
+  serverLocationId             String?
+  serverType                   String                        @default("vps")
+  storageServerId              String?
+  bareMetalServerId            String?
+  objectStoragePlanId          String?
+  additionalIpv6Id             String?
+  additionalPortId             String?
+  configurationData            Json?
+  additionalBandwidth          AdditionalBandwidthOption?    @relation(fields: [additionalBandwidthId], references: [id])
+  additionalIpv4               AdditionalIPv4Option?         @relation(fields: [additionalIpv4Id], references: [id])
+  additionalIpv6               AdditionalIPv6Option?         @relation(fields: [additionalIpv6Id], references: [id])
+  additionalPort               AdditionalPortOption?         @relation(fields: [additionalPortId], references: [id])
+  additionalStorage            AdditionalStorageOption?      @relation(fields: [additionalStorageId], references: [id])
+  BareMetalServerConfiguration BareMetalServerConfiguration? @relation(fields: [bareMetalServerId], references: [id])
+  billingCycle                 BillingCycle?                 @relation(fields: [billingCycleId], references: [id])
+  controlPanel                 ControlPanel?                 @relation(fields: [controlPanelId], references: [id])
+  controlPanelVersion          ControlPanelVersion?          @relation("ControlPanelVersionToPricingPlan", fields: [controlPanelVersionId], references: [id])
+  dedicatedServer              DedicatedServerConfiguration? @relation(fields: [dedicatedServerId], references: [id])
+  objectStoragePlan            ObjectStoragePlan?            @relation(fields: [objectStoragePlanId], references: [id])
+  operatingSystem              OperatingSystem?              @relation(fields: [operatingSystemId], references: [id])
+  osVersion                    OSVersion?                    @relation(fields: [osVersionId], references: [id])
+  selectedGpu                  DedicatedServerGPU?           @relation(fields: [selectedGpuId], references: [id])
+  selectedRam                  DedicatedServerRAM?           @relation(fields: [selectedRamId], references: [id])
+  serverConfiguration          ServerConfiguration?          @relation(fields: [serverConfigurationId], references: [id])
+  storageServer                StorageServerConfiguration?   @relation(fields: [storageServerId], references: [id])
+  applications                 Application[]                 @relation("ApplicationToPricingPlan")
+  applicationVersions          ApplicationVersion[]          @relation("ApplicationVersionToPricingPlan")
+
+  @@index([userId, serverType])
+  @@index([serverType, isFreeTier])
+  @@index([createdAt])
+  @@index([serverConfigurationId])
+  @@index([operatingSystemId])
+}
+
+model TierRequest {
+  id              String   @id @default(cuid())
+  userId          String
+  email           String
+  applicationId   String?
+  applicationName String?
+  status          String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  notes           String?
+
+  @@index([userId])
+  @@index([email])
+  @@index([status])
+}
+
+model ServerLocation {
+  id             String   @id @default(cuid())
+  name           String
+  description    String?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  code           String
+  country        String
+  isDefault      Boolean  @default(false)
+  price          Float    @default(0)
+  serverType     String   @default("virtual")
+  city           String   @default("")
+  region         String   @default("")
+  pricingType    String   @default("free")
+  pricingPeriod  String   @default("one-time")
+  priceMultiplier Float   @default(1.0)
+  countryCode    String   @default("")
+  flag           String   @default("🌐")
+}
+
+model BareMetalServerConfiguration {
+  id                   String          @id @default(cuid())
+  name                 String
+  description          String?
+  cpuModel             String?
+  cpu                  Int
+  ram                  Int
+  ramType              String?
+  storage              Int
+  bandwidth            String
+  port                 String?
+  price                Float
+  isActive             Boolean         @default(true)
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+  selectedGpu          String?
+  baseRam              Int?
+  baseStorage          Int?
+  locationId           String?
+  locationPrice        String?
+  bandwidthDescription String?
+  PricingPlan          PricingPlan[]
+  GpuConfig            GpuConfig[]     @relation("BareMetalServerToGpu")
+  RamConfig            RamConfig[]     @relation("BareMetalServerToRam")
+  StorageConfig        StorageConfig[] @relation("BareMetalServerToStorage")
+}
+
+model ObjectStoragePlan {
+  id                  String        @id @default(cuid())
+  name                String
+  description         String?
+  tier                String
+  storageGB           Int
+  capacityType        String        @default("GB")
+  price               Float
+  isActive            Boolean       @default(true)
+  includedBandwidthGB Int           @default(1000)
+  egress              Float         @default(0.01)
+  ingress             Float         @default(0)
+  apiBatchOperations  Float         @default(0.005)
+  apiReadOperations   Float         @default(0.004)
+  apiWriteOperations  Float         @default(0.005)
+  isCustom            Boolean       @default(false)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  pricingPlans        PricingPlan[]
+}
+
+model GpuConfig {
+  id                           String                         @id
+  name                         String
+  price                        Float
+  isActive                     Boolean                        @default(true)
+  createdAt                    DateTime                       @default(now())
+  updatedAt                    DateTime
+  BareMetalServerConfiguration BareMetalServerConfiguration[] @relation("BareMetalServerToGpu")
+}
+
+model RamConfig {
+  id                           String                         @id @default(cuid())
+  size                         Int
+  price                        Float
+  isActive                     Boolean                        @default(true)
+  createdAt                    DateTime                       @default(now())
+  updatedAt                    DateTime                       @updatedAt
+  BareMetalServerConfiguration BareMetalServerConfiguration[] @relation("BareMetalServerToRam")
+}
+
+model StorageConfig {
+  id                           String                         @id @default(cuid())
+  size                         Int
+  type                         String                         @default("SSD")
+  price                        Float
+  isActive                     Boolean                        @default(true)
+  createdAt                    DateTime                       @default(now())
+  updatedAt                    DateTime                       @updatedAt
+  BareMetalServerConfiguration BareMetalServerConfiguration[] @relation("BareMetalServerToStorage")
+}
+
+model CustomStorageSize {
+  id        String   @id @default(cuid())
+  sizeGB    Int      @unique
+  price     Float
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AdditionalOptionsConfig {
+  id         String   @id @default(cuid())
+  serverType String   @unique
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+
+
+model ApplicationServerConfig {
+  id            String      @id @default(cuid())
+  applicationId String
+  name          String
+  cpu           String
+  ram           String
+  storage       String
+  bandwidth     String?
+  isActive      Boolean     @default(true)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId])
+  @@index([isActive])
+}
+
+
+model CustomAppRequest {
+  id                String   @id @default(cuid())
+  userId            String?  // Reference to user (no foreign key)
+  name              String
+  email             String
+  company           String?
+  phone             String?
+  applicationType   String
+  projectName       String
+  description       String
+  budget            String?
+  timeline          String?
+  selectedFeatures  String[]
+  additionalNotes   String?
+  status            String   @default("pending")
+  adminNotes        String?
+  estimatedCost     Float?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([userId])
+  @@index([status])
+  @@index([email])
+  @@index([createdAt])
+}

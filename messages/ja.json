@@ -1,0 +1,27 @@
+{
+  "nav": {
+    "home": "ホーム",
+    "about": "概要",
+    "services": "サービス",
+    "contact": "お問い合わせ",
+    "pricing": "料金",
+    "login": "ログイン",
+    "register": "登録",
+    "dashboard": "ダッシュボード"
+  },
+  "footer": {
+    "copyright": "著作権",
+    "allRightsReserved": "全著作権所有"
+  },
+  "common": {
+    "learnMore": "詳細を見る",
+    "getStarted": "始める",
+    "readMore": "続きを読む",
+    "submit": "送信",
+    "cancel": "キャンセル",
+    "save": "保存",
+    "delete": "削除",
+    "edit": "編集",
+    "close": "閉じる"
+  }
+}

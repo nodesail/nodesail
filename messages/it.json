@@ -1,0 +1,27 @@
+{
+  "nav": {
+    "home": "Home",
+    "about": "Chi siamo",
+    "services": "Servizi",
+    "contact": "Contatti",
+    "pricing": "Prezzi",
+    "login": "Accedi",
+    "register": "Registrati",
+    "dashboard": "Dashboard"
+  },
+  "footer": {
+    "copyright": "Copyright",
+    "allRightsReserved": "Tutti i diritti riservati"
+  },
+  "common": {
+    "learnMore": "Scopri di più",
+    "getStarted": "Inizia",
+    "readMore": "Leggi di più",
+    "submit": "Invia",
+    "cancel": "Annulla",
+    "save": "Salva",
+    "delete": "Elimina",
+    "edit": "Modifica",
+    "close": "Chiudi"
+  }
+}

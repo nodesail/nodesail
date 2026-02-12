@@ -1,0 +1,27 @@
+{
+  "nav": {
+    "home": "الرئيسية",
+    "about": "حول",
+    "services": "الخدمات",
+    "contact": "اتصل",
+    "pricing": "الأسعار",
+    "login": "تسجيل الدخول",
+    "register": "التسجيل",
+    "dashboard": "لوحة التحكم"
+  },
+  "footer": {
+    "copyright": "حقوق النشر",
+    "allRightsReserved": "جميع الحقوق محفوظة"
+  },
+  "common": {
+    "learnMore": "اعرف المزيد",
+    "getStarted": "ابدأ",
+    "readMore": "اقرأ المزيد",
+    "submit": "إرسال",
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "delete": "حذف",
+    "edit": "تعديل",
+    "close": "إغلاق"
+  }
+}
