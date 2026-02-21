@@ -82,6 +82,7 @@ export default withAuth(
           '/api/free-tier/applications',
           '/api/free-tier/validity',
           '/api/chat',
+          '/api/checkin-services',
         ];
         
         const isPublicApi = publicApiRoutes.some(route => 

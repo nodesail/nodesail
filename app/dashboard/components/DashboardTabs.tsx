@@ -53,6 +53,7 @@ import AdditionalServicesManager from '@/app/dashboard/components/admin/Addition
 import SavedConfigurationsManager from '@/app/dashboard/components/admin/SavedConfigurationsManager';
 import FreeTierManagement from './admin/FreeTierManagement';
 import BackupRestore from './admin/BackupRestore';
+import CheckInServicesManager from './admin/CheckInServicesManager';
 
 interface DashboardTabsProps {
   initialTab?: string;
@@ -875,6 +876,11 @@ export default function DashboardTabs({ initialTab = 'services' }: DashboardTabs
       icon: <Server className="h-4 w-4" />,
     },
     {
+      value: 'checkin-services',
+      label: 'Check-in Services',
+      icon: <Check className="h-4 w-4" />,
+    },
+    {
       value: 'saved-configs',
       label: 'Saved Configurations',
       icon: <FileText className="h-4 w-4" />,
@@ -1227,6 +1233,10 @@ export default function DashboardTabs({ initialTab = 'services' }: DashboardTabs
 
             <TabsContent value="backup-restore" className="mt-0">
               <BackupRestore />
+            </TabsContent>
+
+            <TabsContent value="checkin-services" className="mt-0">
+              <CheckInServicesManager />
             </TabsContent>
 
           </>

@@ -15,6 +15,7 @@ import CloudNativeServicesSettings from './CloudNativeServicesSettings';
 import PaymentCardLogosSettings from './PaymentCardLogosSettings';
 import PageManagerView from './PageManagerView';
 import FreeTierManagement from './FreeTierManagement';
+import TeamMembersSettings from './TeamMembersSettings';
 
 // Define types for footer data
 type FooterLink = {
@@ -1112,7 +1113,7 @@ export default function SiteSettings() {
         onValueChange={setActiveTab}
         className="w-full"
       >
-        <TabsList className="grid w-full grid-cols-3 md:grid-cols-4 lg:grid-cols-6 mb-4">
+        <TabsList className="grid w-full grid-cols-3 md:grid-cols-4 lg:grid-cols-7 mb-4">
           <TabsTrigger
             value="footer"
             className="data-[state=active]:bg-[rgba(var(--primary),0.15)] data-[state=active]:text-[rgba(var(--primary),1)]"
@@ -1149,6 +1150,12 @@ export default function SiteSettings() {
           >
             Pages
           </TabsTrigger>
+          <TabsTrigger
+            value="team-members"
+            className="data-[state=active]:bg-[rgba(var(--primary),0.15)] data-[state=active]:text-[rgba(var(--primary),1)]"
+          >
+            Team Members
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="footer">
@@ -1173,6 +1180,10 @@ export default function SiteSettings() {
 
         <TabsContent value="pages">
           <PageManagerView />
+        </TabsContent>
+
+        <TabsContent value="team-members">
+          <TeamMembersSettings />
         </TabsContent>
       </Tabs>
     </div>
